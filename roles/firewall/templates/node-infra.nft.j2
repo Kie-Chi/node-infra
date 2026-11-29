@@ -1,0 +1,21 @@
+table inet {{ node_infra_firewall_table }} {
+  chain input {
+    type filter hook input priority filter; policy accept;
+    udp dport {{ wireguard_listen_port }} accept comment "node-infra WireGuard"
+{% if node_infra_services.sing_box | bool %}    iifname "lo" tcp dport {{ sing_box_listen_port }} accept comment "node-infra local SOCKS check"
+    iifname != "{{ wireguard_interface }}" tcp dport {{ sing_box_listen_port }} drop comment "node-infra private SOCKS"
+{% endif %}{% if node_infra_services.derper | bool %}    tcp dport 80,443 accept comment "node-infra DERP HTTP/HTTPS"
+    udp dport {{ derper_stun_port }} accept comment "node-infra DERP STUN"
+{% endif %}  }
+
+  chain forward {
+    type filter hook forward priority filter; policy accept;
+    iifname "{{ wireguard_interface }}" oifname "{{ node_infra_wan_interface }}" accept comment "node-infra WireGuard egress"
+    iifname "{{ node_infra_wan_interface }}" oifname "{{ wireguard_interface }}" ct state established,related accept comment "node-infra return traffic"
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    iifname "{{ wireguard_interface }}" oifname "{{ node_infra_wan_interface }}" masquerade comment "node-infra WireGuard NAT"
+  }
+}

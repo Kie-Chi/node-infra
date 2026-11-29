@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart node-infra firewall
+  ansible.builtin.systemd:
+    name: node-infra-firewall.service
+    state: restarted

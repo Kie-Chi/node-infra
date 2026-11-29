@@ -1,0 +1,30 @@
+---
+- name: Validate address-family policy
+  ansible.builtin.assert:
+    that:
+      - node_service_address_family in ['ipv4', 'ipv6', 'dual']
+      - proxy_target_address_family in ['system', 'ipv4', 'ipv6']
+      - node_public_address_family in ['ipv4', 'ipv6', 'dual']
+      - node_dns_address_family in ['system', 'ipv4', 'ipv6']
+      - node_public_address_family != 'ipv6' or node_public_ipv6 | default('') | length > 0
+    fail_msg: 'Address-family variables must describe service, target, public, and DNS policy independently.'
+
+- name: Check existing WireGuard interface
+  ansible.builtin.command: "wg show {{ wireguard_interface }}"
+  register: node_infra_existing_wireguard
+  changed_when: false
+  failed_when: false
+
+- name: Check existing sing-box listener
+  ansible.builtin.shell: |
+    ss -H -ltn | awk '$4 == "{{ sing_box_listen_address }}:{{ sing_box_listen_port }}" { found=1 } END { exit found ? 0 : 1 }'
+  register: node_infra_existing_socks
+  changed_when: false
+  failed_when: false
+
+- name: Refuse implicit adoption of existing networking state
+  ansible.builtin.assert:
+    that:
+      - node_infra_adopt_existing | bool or node_infra_existing_wireguard.rc != 0
+      - node_infra_adopt_existing | bool or node_infra_existing_socks.rc != 0
+    fail_msg: 'Existing WireGuard or SOCKS state was detected. Set node_infra_adopt_existing=true only after an explicit migration review.'

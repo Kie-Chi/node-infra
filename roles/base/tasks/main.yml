@@ -1,0 +1,30 @@
+---
+- name: Install base packages
+  ansible.builtin.apt:
+    name: "{{ node_infra_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable IPv4 forwarding
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: '1'
+    state: present
+    sysctl_set: true
+    reload: true
+
+- name: Create node-infra directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: /etc/node-infra
+      mode: '0750'
+    - path: /var/lib/node-infra
+      mode: '0750'
+    - path: "{{ node_infra_backup_root }}"
+      mode: '0700'

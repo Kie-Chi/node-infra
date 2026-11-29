@@ -1,0 +1,47 @@
+---
+- name: Require WireGuard private key
+  ansible.builtin.assert:
+    that:
+      - wireguard_private_key is defined
+      - wireguard_private_key | length > 40
+      - not (wireguard_private_key is match('^replace-'))
+    fail_msg: 'wireguard_private_key must come from the encrypted vault.'
+  no_log: true
+
+- name: Require at least one WireGuard peer
+  ansible.builtin.assert:
+    that:
+      - wireguard_peers | length > 0
+      - wireguard_peers | selectattr('public_key', 'defined') | list | length == wireguard_peers | length
+    fail_msg: 'Define each WireGuard peer in host_vars.'
+
+- name: Install WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+- name: Render WireGuard server configuration
+  ansible.builtin.template:
+    src: wg-server.conf.j2
+    dest: "/etc/wireguard/{{ wireguard_interface }}.conf"
+    owner: root
+    group: root
+    mode: '0600'
+  notify: Restart WireGuard
+
+- name: Enable WireGuard service
+  ansible.builtin.systemd:
+    name: "wg-quick@{{ wireguard_interface }}.service"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Read WireGuard status
+  ansible.builtin.command: "wg show {{ wireguard_interface }}"
+  register: wireguard_status
+  changed_when: false
+  check_mode: false
+
+- name: Show WireGuard status
+  ansible.builtin.debug:
+    var: wireguard_status.stdout_lines

@@ -1,0 +1,14 @@
+[Unit]
+Description=node-infra nftables rules
+Wants=network-online.target
+After=network-online.target
+Before=wg-quick@{{ wireguard_interface }}.service {{ sing_box_service_name }}.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/sbin/nft delete table inet {{ node_infra_firewall_table }} 2>/dev/null || true; exec /usr/sbin/nft -f /etc/node-infra/node-infra.nft'
+ExecStop=/bin/sh -c '/usr/sbin/nft delete table inet {{ node_infra_firewall_table }} 2>/dev/null || true'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

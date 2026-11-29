@@ -1,0 +1,25 @@
+---
+- name: Install node-infra firewall unit
+  ansible.builtin.template:
+    src: node-infra-firewall.service.j2
+    dest: /etc/systemd/system/node-infra-firewall.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd
+
+- name: Install node-infra firewall rules
+  ansible.builtin.template:
+    src: node-infra.nft.j2
+    dest: /etc/node-infra/node-infra.nft
+    owner: root
+    group: root
+    mode: '0640'
+  notify: Restart node-infra firewall
+
+- name: Start node-infra firewall
+  ansible.builtin.systemd:
+    name: node-infra-firewall.service
+    enabled: true
+    state: started
+    daemon_reload: true

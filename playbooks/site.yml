@@ -1,0 +1,39 @@
+---
+- name: Configure reusable node infrastructure
+  hosts: node_vps
+  become: true
+  gather_facts: true
+  pre_tasks:
+    - name: Check for optional vault variables
+      ansible.builtin.stat:
+        path: "{{ inventory_dir }}/group_vars/vault.yml"
+      delegate_to: localhost
+      become: false
+      register: node_infra_vault_file
+
+    - name: Load optional vault variables
+      ansible.builtin.include_vars:
+        file: "{{ inventory_dir }}/group_vars/vault.yml"
+      when: node_infra_vault_file.stat.exists
+      no_log: true
+
+    - name: Validate supported distribution
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Debian'
+          - ansible_facts.distribution_major_version | int >= 12
+        fail_msg: 'This first implementation supports Debian 12 or newer.'
+
+  roles:
+    - role: preflight
+    - role: base
+    - role: firewall
+      when: node_infra_services.firewall | bool
+    - role: wireguard
+      when: node_infra_services.wireguard | bool
+    - role: sing_box
+      when: node_infra_services.sing_box | bool
+    - role: tailscale
+      when: node_infra_services.tailscale | bool
+    - role: derper
+      when: node_infra_services.derper | bool
