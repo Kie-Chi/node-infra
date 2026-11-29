@@ -1,0 +1,46 @@
+---
+- name: Create timestamped backup directory
+  ansible.builtin.set_fact:
+    node_infra_backup_id: "{{ ansible_facts.date_time.iso8601_basic_short }}"
+
+- name: Create backup directory
+  ansible.builtin.file:
+    path: "{{ node_infra_backup_root }}/{{ node_infra_backup_id }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Back up managed configuration files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ node_infra_backup_root }}/{{ node_infra_backup_id }}/{{ item | basename }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0600'
+  loop:
+    - "/etc/wireguard/{{ wireguard_interface }}.conf"
+    - "{{ sing_box_config_path }}"
+    - /etc/node-infra/node-infra.nft
+  failed_when: false
+
+- name: Back up service state
+  ansible.builtin.shell: "systemctl list-unit-files --no-pager; nft list table inet {{ node_infra_firewall_table }}; wg show {{ wireguard_interface }}"
+  args:
+    executable: /bin/bash
+  register: node_infra_state_backup
+  changed_when: false
+
+- name: Save service state
+  ansible.builtin.copy:
+    content: "{{ node_infra_state_backup.stdout }}
+"
+    dest: "{{ node_infra_backup_root }}/{{ node_infra_backup_id }}/state.txt"
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Report backup location
+  ansible.builtin.debug:
+    msg: "Backup created at {{ node_infra_backup_root }}/{{ node_infra_backup_id }}"

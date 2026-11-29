@@ -1,0 +1,7 @@
+---
+- name: Back up node infrastructure state
+  hosts: node_vps
+  become: true
+  gather_facts: true
+  roles:
+    - role: backup

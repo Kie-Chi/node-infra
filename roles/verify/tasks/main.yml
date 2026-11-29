@@ -1,0 +1,67 @@
+---
+- name: Check firewall service
+  ansible.builtin.command: systemctl is-active node-infra-firewall.service
+  register: verify_firewall
+  changed_when: false
+  failed_when: verify_firewall.rc != 0
+
+- name: Check WireGuard service
+  ansible.builtin.command: "systemctl is-active wg-quick@{{ wireguard_interface }}.service"
+  register: verify_wireguard
+  changed_when: false
+  failed_when: node_infra_services.wireguard | bool and verify_wireguard.rc != 0
+  when: node_infra_services.wireguard | bool
+
+- name: Check sing-box service
+  ansible.builtin.command: "systemctl is-active {{ sing_box_service_name }}.service"
+  register: verify_sing_box
+  changed_when: false
+  failed_when: node_infra_services.sing_box | bool and verify_sing_box.rc != 0
+  when: node_infra_services.sing_box | bool
+
+- name: Check WireGuard listener
+  ansible.builtin.shell: "ss -H -lun 'sport = :{{ wireguard_listen_port }}' | grep -q ."
+  register: verify_wireguard_listener
+  changed_when: false
+  failed_when: node_infra_services.wireguard | bool and verify_wireguard_listener.rc != 0
+  when: node_infra_services.wireguard | bool
+
+- name: Check private SOCKS listener
+  ansible.builtin.shell: |
+    ss -H -ltn 'sport = :{{ sing_box_listen_port }}' | awk '$4 == "{{ sing_box_listen_address }}:{{ sing_box_listen_port }}" { found=1 } END { exit found ? 0 : 1 }'
+  register: verify_socks_listener
+  changed_when: false
+  failed_when: node_infra_services.sing_box | bool and verify_socks_listener.rc != 0
+  when: node_infra_services.sing_box | bool
+
+- name: Check firewall table
+  ansible.builtin.command: "nft list table inet {{ node_infra_firewall_table }}"
+  register: verify_nft
+  changed_when: false
+  failed_when: verify_nft.rc != 0
+
+- name: Check WireGuard state
+  ansible.builtin.command: "wg show {{ wireguard_interface }}"
+  register: verify_wg_show
+  changed_when: false
+  when: node_infra_services.wireguard | bool
+
+- name: Verify SOCKS egress when credentials are available
+  ansible.builtin.command:
+    argv:
+      - curl
+      - --fail
+      - --silent
+      - --show-error
+      - --max-time
+      - '20'
+      - --socks5-hostname
+      - "{{ sing_box_users[0].username }}:{{ sing_box_users[0].password }}@{{ sing_box_listen_address }}:{{ sing_box_listen_port }}"
+      - https://api.ipify.org
+  register: verify_socks_egress
+  changed_when: false
+  failed_when: verify_socks_egress.rc != 0
+  when:
+    - node_infra_services.sing_box | bool
+    - sing_box_users | length > 0
+  no_log: true

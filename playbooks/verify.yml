@@ -1,0 +1,21 @@
+---
+- name: Verify node infrastructure
+  hosts: node_vps
+  become: true
+  gather_facts: true
+  pre_tasks:
+    - name: Check for optional vault variables
+      ansible.builtin.stat:
+        path: "{{ inventory_dir }}/group_vars/vault.yml"
+      delegate_to: localhost
+      become: false
+      register: node_infra_vault_file
+
+    - name: Load optional vault variables
+      ansible.builtin.include_vars:
+        file: "{{ inventory_dir }}/group_vars/vault.yml"
+      when: node_infra_vault_file.stat.exists
+      no_log: true
+
+  roles:
+    - role: verify
