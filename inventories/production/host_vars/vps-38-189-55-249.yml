@@ -1,0 +1,23 @@
+node_public_ipv4: 38.189.55.249
+node_public_ipv6: null
+node_ssh_port: 32212
+
+# Existing service paths retained for the first migration sample.
+wireguard_interface: wg-dae
+node_infra_firewall_table: dae_wg
+sing_box_service_name: sing-box-dae
+sing_box_config_path: /etc/sing-box/config.json
+
+node_infra_services:
+  firewall: true
+  wireguard: true
+  sing_box: true
+  tailscale: false
+  derper: false
+
+wireguard_peers:
+  - name: router
+    public_key: FJjGnHPDjFJGkdhFsYH7torLyF1IdxuMS5vp5TDSgTs=
+    allowed_ips:
+      - 10.66.66.2/32
+    persistent_keepalive: null

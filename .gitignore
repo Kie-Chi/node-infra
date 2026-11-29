@@ -1,0 +1,9 @@
+*.retry
+.ansible/
+.cache/
+.venv/
+__pycache__/
+*.swp
+inventories/*/group_vars/vault.yml
+inventories/*/host_vars/*vault.yml
+inventories/*/host_vars/*secret.yml

@@ -1,0 +1,57 @@
+node_infra_distribution: Debian
+node_infra_backup_root: /var/backups/node-infra
+node_infra_firewall_table: node_infra
+node_infra_wan_interface: "{{ ansible_facts.default_ipv4.interface }}"
+node_infra_adopt_existing: false
+
+# Address-family policy is split by hop so a node can keep system IPv6 behavior.
+node_service_address_family: ipv4
+proxy_target_address_family: system
+node_public_address_family: ipv4
+node_dns_address_family: system
+
+node_infra_services:
+  firewall: true
+  wireguard: true
+  sing_box: true
+  tailscale: false
+  derper: false
+
+node_infra_packages:
+  - ca-certificates
+  - curl
+  - nftables
+  - tar
+  - wireguard-tools
+
+wireguard_interface: wg-node
+wireguard_address: 10.66.66.1/24
+wireguard_listen_port: 51820
+wireguard_mtu: 1420
+wireguard_peers: []
+
+sing_box_version: 1.12.25
+sing_box_arch: amd64
+sing_box_download_url: "https://github.com/SagerNet/sing-box/releases/download/v{{ sing_box_version }}/sing-box-{{ sing_box_version }}-linux-{{ sing_box_arch }}.tar.gz"
+sing_box_archive_sha256: a1ec76e2b6b139eb747a1b1ebee7d14b8d4be5a833596cad8070a31ef960301f
+sing_box_binary_path: /usr/local/bin/sing-box
+sing_box_service_name: sing-box-node
+sing_box_config_path: /etc/sing-box-node/config.json
+sing_box_listen_address: 10.66.66.1
+sing_box_listen_port: 10808
+sing_box_log_level: info
+sing_box_users: []
+sing_box_dns_strategy: null
+
+tailscale_package_channel: stable
+tailscale_hostname: "{{ inventory_hostname }}"
+tailscale_tags: []
+tailscale_advertise_routes: []
+tailscale_up_extra_args: []
+
+derper_version: ""
+derper_hostname: ""
+derper_verify_clients: true
+derper_cert_dir: /var/lib/derper/certs
+derper_listen_port: 443
+derper_stun_port: 3478

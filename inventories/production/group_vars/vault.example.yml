@@ -1,0 +1,8 @@
+# Copy this file to vault.yml and encrypt it with ansible-vault.
+# Do not commit vault.yml.
+wireguard_private_key: replace-with-wireguard-private-key
+sing_box_users:
+  - username: dae
+    password: replace-with-a-long-random-password
+
+tailscale_auth_key: ""
