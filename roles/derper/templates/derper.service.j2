@@ -1,0 +1,14 @@
+[Unit]
+Description=Tailscale custom DERP server
+Wants=network-online.target
+After=network-online.target tailscaled.service
+Requires=tailscaled.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/derper --hostname={{ derper_hostname }} --certdir={{ derper_cert_dir }} --a=:{{ derper_listen_port }} --stun-port={{ derper_stun_port }}{% if derper_verify_clients %} --verify-clients{% endif %}
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

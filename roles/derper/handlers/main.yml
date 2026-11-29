@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart DERP
+  ansible.builtin.systemd:
+    name: derper.service
+    state: restarted

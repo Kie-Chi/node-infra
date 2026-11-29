@@ -1,0 +1,41 @@
+---
+- name: Install Tailscale repository key
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/{{ tailscale_package_channel }}/debian/bookworm.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install Tailscale repository
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/{{ tailscale_package_channel }}/debian/bookworm.tailscale-keyring.list"
+    dest: /etc/apt/sources.list.d/tailscale.list
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
+
+- name: Enable Tailscale daemon
+  ansible.builtin.systemd:
+    name: tailscaled.service
+    enabled: true
+    state: started
+
+- name: Bring Tailscale up when an auth key is provided
+  ansible.builtin.command: >-
+    tailscale up
+    --auth-key={{ tailscale_auth_key }}
+    --hostname={{ tailscale_hostname }}
+    {% if tailscale_tags | length > 0 %}--advertise-tags={{ tailscale_tags | join(',') }}{% endif %}
+    {% if tailscale_advertise_routes | length > 0 %}--advertise-routes={{ tailscale_advertise_routes | join(',') }}{% endif %}
+    {{ tailscale_up_extra_args | join(' ') }}
+  when:
+    - tailscale_auth_key is defined
+    - tailscale_auth_key | length > 0
+  no_log: true
