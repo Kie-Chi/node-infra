@@ -1,0 +1,21 @@
+{
+  "log": {
+    "level": {{ sing_box_log_level | to_json }}
+  },
+  "inbounds": [
+    {
+      "type": "socks",
+      "tag": "node-infra-socks",
+      "listen": {{ sing_box_listen_address | to_json }},
+      "listen_port": {{ sing_box_listen_port }},
+      "users": {{ sing_box_users | to_json }}
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"{% if sing_box_dns_strategy is not none %},
+      "domain_strategy": {{ sing_box_dns_strategy | to_json }}{% endif %}
+    }
+  ]
+}

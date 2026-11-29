@@ -1,0 +1,86 @@
+---
+- name: Require SOCKS credentials
+  ansible.builtin.assert:
+    that:
+      - sing_box_users | length > 0
+      - sing_box_users | selectattr('username', 'defined') | list | length == sing_box_users | length
+      - sing_box_users | selectattr('password', 'defined') | list | length == sing_box_users | length
+      - sing_box_users | rejectattr('password', 'match', '^replace-') | list | length == sing_box_users | length
+    fail_msg: 'sing_box_users must come from the encrypted vault.'
+  no_log: true
+
+- name: Create sing-box directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: /etc/sing-box-node
+      mode: '0750'
+    - path: /opt/node-infra/sing-box
+      mode: '0755'
+    - path: /var/cache/node-infra
+      mode: '0700'
+
+- name: Download locked sing-box archive
+  ansible.builtin.get_url:
+    url: "{{ sing_box_download_url }}"
+    dest: "/var/cache/node-infra/sing-box-{{ sing_box_version }}-linux-{{ sing_box_arch }}.tar.gz"
+    checksum: "sha256:{{ sing_box_archive_sha256 }}"
+    mode: '0600'
+
+- name: Extract sing-box archive
+  ansible.builtin.unarchive:
+    src: "/var/cache/node-infra/sing-box-{{ sing_box_version }}-linux-{{ sing_box_arch }}.tar.gz"
+    dest: /opt/node-infra/sing-box
+    remote_src: true
+    creates: "/opt/node-infra/sing-box/sing-box-{{ sing_box_version }}-linux-{{ sing_box_arch }}/sing-box"
+
+- name: Install sing-box binary
+  ansible.builtin.copy:
+    src: "/opt/node-infra/sing-box/sing-box-{{ sing_box_version }}-linux-{{ sing_box_arch }}/sing-box"
+    dest: "{{ sing_box_binary_path }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0755'
+  notify: Restart sing-box
+
+- name: Render sing-box configuration
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ sing_box_config_path }}"
+    owner: root
+    group: root
+    mode: '0640'
+    validate: "{{ sing_box_binary_path }} check -c %s"
+  notify: Restart sing-box
+
+- name: Install sing-box systemd unit
+  ansible.builtin.template:
+    src: sing-box-node.service.j2
+    dest: "/etc/systemd/system/{{ sing_box_service_name }}.service"
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - Reload systemd
+    - Restart sing-box
+
+- name: Enable sing-box service
+  ansible.builtin.systemd:
+    name: "{{ sing_box_service_name }}.service"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Read sing-box version
+  ansible.builtin.command: "{{ sing_box_binary_path }} version"
+  register: sing_box_version_output
+  changed_when: false
+
+- name: Show sing-box version
+  ansible.builtin.debug:
+    var: sing_box_version_output.stdout_lines

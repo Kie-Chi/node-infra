@@ -1,0 +1,15 @@
+[Unit]
+Description=Node infrastructure sing-box SOCKS service
+Wants=network-online.target
+After=network-online.target node-infra-firewall.service
+Requires=node-infra-firewall.service
+
+[Service]
+Type=simple
+ExecStart={{ sing_box_binary_path }} run -c {{ sing_box_config_path }}
+Restart=on-failure
+RestartSec=5s
+User=root
+
+[Install]
+WantedBy=multi-user.target

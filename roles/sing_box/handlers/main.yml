@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart sing-box
+  ansible.builtin.systemd:
+    name: "{{ sing_box_service_name }}.service"
+    state: restarted
