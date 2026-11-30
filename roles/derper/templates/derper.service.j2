@@ -6,7 +6,7 @@ Requires=tailscaled.service
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/derper --hostname={{ derper_hostname }} --certdir={{ derper_cert_dir }} --a=:{{ derper_listen_port }} --stun-port={{ derper_stun_port }}{% if derper_verify_clients %} --verify-clients{% endif %}
+ExecStart={{ derper_binary_path }} --hostname={{ derper_hostname }} --certmode=letsencrypt --certdir={{ derper_cert_dir }} --a=:{{ derper_listen_port }} --http-port={{ derper_http_port }} --stun-port={{ derper_stun_port }}{{ ' --verify-clients' if derper_verify_clients else '' }}
 Restart=on-failure
 RestartSec=5s
 

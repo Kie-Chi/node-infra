@@ -17,7 +17,7 @@
 
 - name: Install Tailscale
   ansible.builtin.apt:
-    name: tailscale
+    name: "tailscale={{ tailscale_version }}"
     state: present
     update_cache: true
 
@@ -27,15 +27,30 @@
     enabled: true
     state: started
 
+- name: Read Tailscale state
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+
+- name: Require Tailscale auth key for a new node
+  ansible.builtin.assert:
+    that:
+      - (tailscale_auth_key is defined and tailscale_auth_key | length > 0) or (tailscale_status.rc == 0 and 'Running' in tailscale_status.stdout)
+    fail_msg: 'tailscale_auth_key is required when tailscaled is not already running.'
+  when: node_infra_services.tailscale | bool
+
 - name: Bring Tailscale up when an auth key is provided
   ansible.builtin.command: >-
     tailscale up
     --auth-key={{ tailscale_auth_key }}
     --hostname={{ tailscale_hostname }}
+    --accept-dns={{ tailscale_accept_dns | ternary('true', 'false') }}
     {% if tailscale_tags | length > 0 %}--advertise-tags={{ tailscale_tags | join(',') }}{% endif %}
     {% if tailscale_advertise_routes | length > 0 %}--advertise-routes={{ tailscale_advertise_routes | join(',') }}{% endif %}
     {{ tailscale_up_extra_args | join(' ') }}
   when:
     - tailscale_auth_key is defined
     - tailscale_auth_key | length > 0
+    - tailscale_status.rc != 0 or 'Running' not in tailscale_status.stdout
   no_log: true

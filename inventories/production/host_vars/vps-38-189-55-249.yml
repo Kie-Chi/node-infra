@@ -12,8 +12,11 @@ node_infra_services:
   firewall: true
   wireguard: true
   sing_box: true
-  tailscale: false
-  derper: false
+  tailscale: true
+  derper: true
+
+tailscale_hostname: node-infra-derp-us
+derper_hostname: us.derp.xikai.site
 
 wireguard_peers:
   - name: router

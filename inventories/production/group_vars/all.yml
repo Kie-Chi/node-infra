@@ -23,6 +23,7 @@ node_infra_packages:
   - nftables
   - tar
   - wireguard-tools
+  - openssl
 
 wireguard_interface: wg-node
 wireguard_address: 10.66.66.1/24
@@ -44,14 +45,30 @@ sing_box_users: []
 sing_box_dns_strategy: null
 
 tailscale_package_channel: stable
+tailscale_version: 1.104.7
 tailscale_hostname: "{{ inventory_hostname }}"
 tailscale_tags: []
+tailscale_accept_dns: false
 tailscale_advertise_routes: []
 tailscale_up_extra_args: []
 
-derper_version: ""
+derper_version: "1.104.7"
 derper_hostname: ""
+derper_ipv4: "{{ node_public_ipv4 }}"
+derper_region_id: 900
+derper_region_code: us-custom
+derper_region_name: US Custom
+derper_preference_score: 0.5
 derper_verify_clients: true
 derper_cert_dir: /var/lib/derper/certs
 derper_listen_port: 443
+derper_http_port: 80
 derper_stun_port: 3478
+derper_go_version: 1.27.4
+derper_go_arch: amd64
+derper_go_sha256: 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+derper_go_root: /opt/node-infra/go
+derper_go_download_url: "https://go.dev/dl/go{{ derper_go_version }}.linux-{{ derper_go_arch }}.tar.gz"
+derper_binary_path: /usr/local/bin/derper
+derpprobe_binary_path: /usr/local/bin/derpprobe
+derper_derp_map_path: /var/lib/derper/derp-map.json

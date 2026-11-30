@@ -1,0 +1,24 @@
+{
+  "HomeParams": {
+    "RegionScore": {
+      "{{ derper_region_id }}": {{ derper_preference_score }}
+    }
+  },
+  "Regions": {
+    "{{ derper_region_id }}": {
+      "RegionID": {{ derper_region_id }},
+      "RegionCode": {{ derper_region_code | to_json }},
+      "RegionName": {{ derper_region_name | to_json }},
+      "Nodes": [
+        {
+          "Name": "us-1",
+          "RegionID": {{ derper_region_id }},
+          "HostName": {{ derper_hostname | to_json }},
+          "IPv4": {{ derper_ipv4 | to_json }},
+          "DERPPort": {{ derper_listen_port }},
+          "STUNPort": {{ derper_stun_port }}
+        }
+      ]
+    }
+  }
+}

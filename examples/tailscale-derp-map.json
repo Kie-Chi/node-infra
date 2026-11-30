@@ -1,0 +1,26 @@
+{
+  "derpMap": {
+    "HomeParams": {
+      "RegionScore": {
+        "900": 0.5
+      }
+    },
+    "Regions": {
+      "900": {
+        "RegionID": 900,
+        "RegionCode": "us-custom",
+        "RegionName": "US Custom",
+        "Nodes": [
+          {
+            "Name": "us-1",
+            "RegionID": 900,
+            "HostName": "us.derp.xikai.site",
+            "IPv4": "38.189.55.249",
+            "DERPPort": 443,
+            "STUNPort": 3478
+          }
+        ]
+      }
+    }
+  }
+}

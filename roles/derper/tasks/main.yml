@@ -7,20 +7,69 @@
       - node_infra_services.tailscale | bool
     fail_msg: 'DERP requires derper_version, derper_hostname and Tailscale on the same host.'
 
-- name: Install DERP build dependencies
-  ansible.builtin.apt:
-    name:
-      - golang-go
-      - git
-    state: present
-    update_cache: true
+- name: Create DERP build directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: /var/cache/node-infra
+      mode: '0700'
+    - path: /opt/node-infra/derper
+      mode: '0755'
+    - path: "/opt/node-infra/derper/{{ derper_version }}"
+      mode: '0755'
+    - path: "{{ derper_go_root }}"
+      mode: '0755'
 
-- name: Build pinned derper binary
+- name: Download locked Go toolchain
+  ansible.builtin.get_url:
+    url: "{{ derper_go_download_url }}"
+    dest: "/var/cache/node-infra/go{{ derper_go_version }}.linux-{{ derper_go_arch }}.tar.gz"
+    checksum: "sha256:{{ derper_go_sha256 }}"
+    mode: '0600'
+
+- name: Extract locked Go toolchain
+  ansible.builtin.unarchive:
+    src: "/var/cache/node-infra/go{{ derper_go_version }}.linux-{{ derper_go_arch }}.tar.gz"
+    dest: /opt/node-infra
+    remote_src: true
+    creates: /opt/node-infra/go/bin/go
+
+- name: Install pinned derper binary
   ansible.builtin.command:
-    cmd: "go install tailscale.com/cmd/derper@{{ derper_version }}"
-    creates: /usr/local/bin/derper
+    cmd: "{{ derper_go_root }}/bin/go install tailscale.com/cmd/derper@v{{ derper_version }}"
+    creates: "/opt/node-infra/derper/{{ derper_version }}/derper"
   environment:
-    GOBIN: /usr/local/bin
+    GOBIN: "/opt/node-infra/derper/{{ derper_version }}"
+
+- name: Install derper binary
+  ansible.builtin.copy:
+    src: "/opt/node-infra/derper/{{ derper_version }}/derper"
+    dest: "{{ derper_binary_path }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0755'
+  notify: Restart DERP
+
+- name: Install derpprobe binary
+  ansible.builtin.command:
+    cmd: "{{ derper_go_root }}/bin/go install tailscale.com/cmd/derpprobe@v{{ derper_version }}"
+    creates: "/opt/node-infra/derper/{{ derper_version }}/derpprobe"
+  environment:
+    GOBIN: "/opt/node-infra/derper/{{ derper_version }}"
+
+- name: Install derpprobe executable
+  ansible.builtin.copy:
+    src: "/opt/node-infra/derper/{{ derper_version }}/derpprobe"
+    dest: "{{ derpprobe_binary_path }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0755'
 
 - name: Create DERP directories
   ansible.builtin.file:
@@ -34,6 +83,14 @@
       mode: '0750'
     - path: "{{ derper_cert_dir }}"
       mode: '0750'
+
+- name: Render tailnet DERP map reference
+  ansible.builtin.template:
+    src: derp-map.json.j2
+    dest: "{{ derper_derp_map_path }}"
+    owner: root
+    group: root
+    mode: '0640'
 
 - name: Install DERP systemd unit
   ansible.builtin.template:

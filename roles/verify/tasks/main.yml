@@ -5,6 +5,55 @@
   changed_when: false
   failed_when: verify_firewall.rc != 0
 
+- name: Check Tailscale service
+  ansible.builtin.command: systemctl is-active tailscaled.service
+  register: verify_tailscale
+  changed_when: false
+  failed_when: node_infra_services.tailscale | bool and verify_tailscale.rc != 0
+  when: node_infra_services.tailscale | bool
+
+- name: Check DERP service
+  ansible.builtin.command: systemctl is-active derper.service
+  register: verify_derper
+  changed_when: false
+  failed_when: node_infra_services.derper | bool and verify_derper.rc != 0
+  when: node_infra_services.derper | bool
+
+- name: Check DERP listeners
+  ansible.builtin.shell: |
+    ss -H -ltn "sport = :{{ derper_listen_port }}" | grep -q .
+    ss -H -ltn "sport = :{{ derper_http_port }}" | grep -q .
+    ss -H -lun "sport = :{{ derper_stun_port }}" | grep -q .
+  register: verify_derp_listeners
+  changed_when: false
+  failed_when: node_infra_services.derper | bool and verify_derp_listeners.rc != 0
+  when: node_infra_services.derper | bool
+
+- name: Check DERP TLS certificate
+  ansible.builtin.uri:
+    url: "https://{{ derper_hostname }}/"
+    method: GET
+    validate_certs: true
+    follow_redirects: none
+    status_code: [200, 404]
+    timeout: 20
+  register: verify_derp_tls
+  changed_when: false
+  when: node_infra_services.derper | bool
+
+- name: Probe custom DERP region
+  ansible.builtin.command:
+    argv:
+      - "{{ derpprobe_binary_path }}"
+      - "--derp-map=file://{{ derper_derp_map_path }}"
+      - "--region-code={{ derper_region_id }}"
+      - --mesh-interval=0
+      - --once
+  register: verify_derp_probe
+  changed_when: false
+  failed_when: verify_derp_probe.rc != 0 or 'good:' not in (verify_derp_probe.stdout ~ verify_derp_probe.stderr)
+  when: node_infra_services.derper | bool
+
 - name: Check WireGuard service
   ansible.builtin.command: "systemctl is-active wg-quick@{{ wireguard_interface }}.service"
   register: verify_wireguard

@@ -4,7 +4,7 @@ table inet {{ node_infra_firewall_table }} {
     udp dport {{ wireguard_listen_port }} accept comment "node-infra WireGuard"
 {% if node_infra_services.sing_box | bool %}    iifname "lo" tcp dport {{ sing_box_listen_port }} accept comment "node-infra local SOCKS check"
     iifname != "{{ wireguard_interface }}" tcp dport {{ sing_box_listen_port }} drop comment "node-infra private SOCKS"
-{% endif %}{% if node_infra_services.derper | bool %}    tcp dport 80,443 accept comment "node-infra DERP HTTP/HTTPS"
+{% endif %}{% if node_infra_services.derper | bool %}    tcp dport { 80, 443 } accept comment "node-infra DERP HTTP/HTTPS"
     udp dport {{ derper_stun_port }} accept comment "node-infra DERP STUN"
 {% endif %}  }
 
