@@ -17,5 +17,18 @@
       when: node_infra_vault_file.stat.exists
       no_log: true
 
+    - name: Check for optional host vault variables
+      ansible.builtin.stat:
+        path: "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}.vault.yml"
+      delegate_to: localhost
+      become: false
+      register: node_infra_host_vault_file
+
+    - name: Load optional host vault variables
+      ansible.builtin.include_vars:
+        file: "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}.vault.yml"
+      when: node_infra_host_vault_file.stat.exists
+      no_log: true
+
   roles:
     - role: verify

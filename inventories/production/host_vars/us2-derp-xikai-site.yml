@@ -1,0 +1,37 @@
+node_public_ipv4: 144.225.255.159
+node_infra_adopt_existing: true
+node_service_address_family: dual
+node_public_address_family: dual
+node_public_ipv6: 2402:1920:ffff:100:d396:1d2:14d0:f29
+node_ssh_port: 32212
+
+wireguard_interface: wg-us2
+wireguard_address: 10.66.67.1/24
+wireguard_address_v6: fd66:67::1/64
+sing_box_service_name: sing-box-us2
+sing_box_listen_address: 10.66.67.1
+sing_box_listen_address_v6: fd66:67::1
+sing_box_config_path: /etc/sing-box-node/config.json
+
+node_infra_services:
+  firewall: true
+  wireguard: true
+  sing_box: true
+  tailscale: true
+  derper: true
+
+tailscale_hostname: node-infra-derp-us2
+derper_hostname: us2.derp.xikai.site
+derper_ipv4: 144.225.255.159
+derper_ipv6: 2402:1920:ffff:100:d396:1d2:14d0:f29
+derper_region_id: 901
+derper_region_code: us2-custom
+derper_region_name: US Custom 2
+
+wireguard_peers:
+  - name: router
+    public_key: FJjGnHPDjFJGkdhFsYH7torLyF1IdxuMS5vp5TDSgTs=
+    allowed_ips:
+      - 10.66.66.2/32
+      - fd66:67::2/128
+    persistent_keepalive: null
