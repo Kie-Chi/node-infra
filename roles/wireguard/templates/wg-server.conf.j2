@@ -1,5 +1,6 @@
 [Interface]
-Address = {{ wireguard_address }}
+Address = {{ wireguard_address }}{% if wireguard_address_v6 | default('', true) | length > 0 %}, {{ wireguard_address_v6 }}{% endif %}
+
 ListenPort = {{ wireguard_listen_port }}
 MTU = {{ wireguard_mtu }}
 PrivateKey = {{ wireguard_private_key }}

@@ -14,6 +14,15 @@
     sysctl_set: true
     reload: true
 
+- name: Enable IPv6 forwarding
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.all.forwarding
+    value: '1'
+    state: present
+    sysctl_set: true
+    reload: true
+  when: node_service_address_family in ['ipv6', 'dual']
+
 - name: Create node-infra directories
   ansible.builtin.file:
     path: "{{ item.path }}"

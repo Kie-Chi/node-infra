@@ -9,7 +9,14 @@
       "listen": {{ sing_box_listen_address | to_json }},
       "listen_port": {{ sing_box_listen_port }},
       "users": {{ sing_box_users | to_json }}
-    }
+    }{% if sing_box_listen_address_v6 | default('', true) | length > 0 %},
+    {
+      "type": "socks",
+      "tag": "node-infra-socks-ipv6",
+      "listen": {{ sing_box_listen_address_v6 | to_json }},
+      "listen_port": {{ sing_box_listen_port }},
+      "users": {{ sing_box_users | to_json }}
+    }{% endif %}
   ],
   "outbounds": [
     {

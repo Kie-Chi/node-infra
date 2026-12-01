@@ -14,7 +14,8 @@
           "Name": "us-1",
           "RegionID": {{ derper_region_id }},
           "HostName": {{ derper_hostname | to_json }},
-          "IPv4": {{ derper_ipv4 | to_json }},
+          "IPv4": {{ derper_ipv4 | to_json }},{% if derper_ipv6 | default('', true) | length > 0 %}
+          "IPv6": {{ derper_ipv6 | to_json }},{% endif %}
           "DERPPort": {{ derper_listen_port }},
           "STUNPort": {{ derper_stun_port }}
         }

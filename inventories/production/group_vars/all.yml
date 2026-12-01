@@ -27,6 +27,7 @@ node_infra_packages:
 
 wireguard_interface: wg-node
 wireguard_address: 10.66.66.1/24
+wireguard_address_v6: null
 wireguard_listen_port: 51820
 wireguard_mtu: 1420
 wireguard_peers: []
@@ -39,6 +40,7 @@ sing_box_binary_path: /usr/local/bin/sing-box
 sing_box_service_name: sing-box-node
 sing_box_config_path: /etc/sing-box-node/config.json
 sing_box_listen_address: 10.66.66.1
+sing_box_listen_address_v6: null
 sing_box_listen_port: 10808
 sing_box_log_level: info
 sing_box_users: []
@@ -55,6 +57,7 @@ tailscale_up_extra_args: []
 derper_version: "1.104.7"
 derper_hostname: ""
 derper_ipv4: "{{ node_public_ipv4 }}"
+derper_ipv6: ""
 derper_region_id: 900
 derper_region_code: us-custom
 derper_region_name: US Custom
